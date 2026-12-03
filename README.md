@@ -66,3 +66,7 @@ I’d start with a small set of authorised council invoices and measure which fi
 ## Demo: <link to a 3–5 minute video>
 
 The video link is pending. The private hosted prototype is available here: [Open Invoice Desk](https://civic-invoice-desk-vb26.hummingcypress4.chatgpt.site).
+
+### Vercel deployment
+
+The production frontend at https://invoice-desk-khaki.vercel.app serves the files in `web/`. Choose **Connect private workspace**, sign in if prompted, and select **Connect workspace**. Keep that window open while reviewing invoices. The original files, review records and audit history stay in the existing R2-backed workspace. The connection accepts messages only between the configured production frontend and backend origins. Preview deployments are not connected to the private ledger.

@@ -1,3 +1,4 @@
+import {workspaceFetch,originalUrl} from "./workspace.mjs";
 import {fields,columns,inspect,duplicateMatches} from "./review.mjs";
 import {readInvoice} from "./read.mjs";
 const $=id=>document.getElementById(id);
@@ -11,7 +12,7 @@ const approved=()=>all().filter(r=>r.stage==="Approved"&&r.id!==current?.id);
 const link=(r,label)=>{const a=el("a",label||r.data.vendor||r.fileName);a.href="#review/"+r.id;return a;};
 const time=t=>new Date(t).toLocaleString();
 async function api(path,options){
- const response=await fetch(path,{cache:"no-store",...options});
+ const response=await workspaceFetch(path,{cache:"no-store",...options});
  if(!response.ok){const error=await response.json().catch(()=>({}));throw Object.assign(Error(error.error||"Site storage is unavailable."),{status:response.status});}
  return response.json();
 }
@@ -56,7 +57,7 @@ function openRecord(r){
  $("paper").replaceChildren();$("pageinfo").textContent="";$("sourceSize").hidden=true;
  if(r.legacy)$("paper").append(el("p","The earlier version saved reviewed fields only."));
  else{
-  const path="/api/invoices/"+r.id+"/file";const a=el("a","Open original file");a.href=path;a.target="_blank";a.rel="noopener";$("paper").append(a);
+  const path="/api/invoices/"+r.id+"/file";const a=el("a","Open original file");a.href=originalUrl(path);a.target="_blank";a.rel="noopener";$("paper").append(a);
   previewSource(r);
 
  }
@@ -64,7 +65,7 @@ function openRecord(r){
 }
 async function storedFile(record){
  const path="/api/invoices/"+record.id+"/file";
-  const response=await fetch(path,{cache:"no-store"});
+  const response=await workspaceFetch(path,{cache:"no-store"});
   if(!response.ok)throw Error("Could not load the stored file.");
   return new File([await response.blob()],record.fileName,{type:response.headers.get("Content-Type")||""});
 }
@@ -210,4 +211,5 @@ function readLegacy(){
   }catch(e){status("Could not import earlier approvals. "+e.message);}
  };};
 }
+window.addEventListener("workspaceconnected",()=>{status("");refresh().then(()=>{route();readLegacy();}).catch(e=>status(e.message));});
 lists();route();refresh().then(()=>{route();try{readLegacy();}catch{}}).catch(e=>status(e.message));
