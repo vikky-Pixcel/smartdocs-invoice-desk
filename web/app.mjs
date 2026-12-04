@@ -1,4 +1,4 @@
-import {workspaceFetch,originalUrl} from "./workspace.mjs";
+import {workspaceFetch,visitor} from "./workspace.mjs";
 import {fields,columns,inspect,duplicateMatches} from "./review.mjs";
 import {readInvoice} from "./read.mjs";
 const $=id=>document.getElementById(id);
@@ -52,12 +52,12 @@ function route(){
  }
 }
 function openRecord(r){
- current=r;data=structuredClone(r.data);raw=r.raw||"";locked=["Approved","Rejected"].includes(r.stage);dirty=false;
+ current=r;data=structuredClone(r.data);raw=r.raw||"";locked=visitor||["Approved","Rejected"].includes(r.stage);dirty=false;
  $("reviewSubtitle").textContent=r.fileName+" · "+r.stage;
  $("paper").replaceChildren();$("pageinfo").textContent="";$("sourceSize").hidden=true;
  if(r.legacy)$("paper").append(el("p","The earlier version saved reviewed fields only."));
  else{
-  const path="/api/invoices/"+r.id+"/file";const a=el("a","Open original file");a.href=originalUrl(path);a.target="_blank";a.rel="noopener";$("paper").append(a);
+  const path="/api/invoices/"+r.id+"/file";const a=el("a","Open original file");a.href=path;a.target="_blank";a.rel="noopener";if(!visitor)$("paper").append(a);
   previewSource(r);
 
  }
@@ -123,7 +123,7 @@ async function upload(file){
   r=await api("/api/invoices/"+crypto.randomUUID(),{method:"POST",body:form});
   records.push(r);lists();
   if(r.stage==="Rejected"){
-   await refresh();current=null;location.hash="review/"+r.id;route();status("Exact duplicate rejected. See the matching record below.");return;
+   await refresh();current=null;location.hash="review/"+r.id;route();status(visitor?"Submission received and flagged as a duplicate.":"Exact duplicate rejected. See the matching record below.");return;
   }
   r=await extractStored(r,file);await refresh();current=null;location.hash="review/"+r.id;route();status(r.stage==="Rejected"?"Duplicate rejected.":r.stage==="Duplicate review"?"Possible duplicate. Compare the records below.":"Original saved. Extracted fields are ready to review.");
  }catch(e){status(e.message);try{await refresh();}catch{}}
@@ -157,6 +157,13 @@ function render(){
  editor.append(grid,lines,check,hint,bar,transcript);checks();
 }
 function checks(){
+ if(visitor){
+  $("checks").textContent="Your document is saved. A clerk can review the fields and any duplicate matches.";
+  $("state").textContent=current.stage;
+  $("approvalHint").textContent="Submission reference "+current.id;
+  $("approve").hidden=$("draft").hidden=true;
+  return;
+ }
  if($("retry"))$("retry").disabled=saving||dirty;
  for(const control of $("editor").querySelectorAll("input,fieldset button"))control.disabled=saving||locked;
  const {issues}=inspect(data,[]),box=$("checks"),rejected=current.stage==="Rejected";
@@ -211,5 +218,8 @@ function readLegacy(){
   }catch(e){status("Could not import earlier approvals. "+e.message);}
  };};
 }
-window.addEventListener("workspaceconnected",()=>{status("");refresh().then(()=>{route();readLegacy();}).catch(e=>status(e.message));});
-lists();route();refresh().then(()=>{route();try{readLegacy();}catch{}}).catch(e=>status(e.message));
+if(visitor){
+ $("clerkWorkspace").hidden=false;
+ if(!location.hash) location.replace("#upload");
+}
+lists();route();refresh().then(()=>{route();try{if(!visitor)readLegacy();}catch{}}).catch(e=>status(e.message));

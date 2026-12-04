@@ -67,6 +67,8 @@ I’d start with a small set of authorised council invoices and measure which fi
 
 The video link is pending. The private hosted prototype is available here: [Open Invoice Desk](https://civic-invoice-desk-vb26.hummingcypress4.chatgpt.site).
 
-### Vercel deployment
+### Live deployment and storage
 
-The production frontend at https://invoice-desk-khaki.vercel.app serves the files in `web/`. Choose **Connect private workspace**, sign in if prompted, and select **Connect workspace**. Keep that window open while reviewing invoices. The original files, review records and audit history stay in the existing R2-backed workspace. The connection accepts messages only between the configured production frontend and backend origins. Preview deployments are not connected to the private ledger.
+Visitors at https://invoice-desk-khaki.vercel.app can upload without an account or a permission popup. The browser keeps a random submission-session key and shows only submissions from that browser. Clearing site data removes visitor access to past receipts. Staff use the Clerk workspace link to access shared history, duplicate comparisons, and approvals.
+
+Supabase Storage holds the originals in the private invoice-originals bucket. Postgres holds one row per invoice, the audit events, and a hashed ownership key. Only the Edge Function can access these tables and files. Staff access comes from the existing authenticated clerk backend using a server-only credential. Original files are checked against their fingerprints during the initial copy from the prior R2 store.

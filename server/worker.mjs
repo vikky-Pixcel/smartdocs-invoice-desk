@@ -46,6 +46,7 @@ function classify(r,state,log){
 async function handle(req,env){
  const path=new URL(req.url).pathname;
  if(!path.startsWith("/api/"))return serveAsset(path);
+ if(env.DESK_BACKEND_KEY)return supabaseDesk(req,env);
  const bucket=env.BUCKET;
  if(!bucket)return reply({error:"Invoice storage is unavailable."},503);
  if(req.method!=="GET"&&req.headers.get("origin")&&req.headers.get("origin")!==new URL(req.url).origin)return reply({error:"Invalid origin."},403);
