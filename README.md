@@ -18,7 +18,7 @@ I’d still ask the accounts team how they handle a corrected bill when the supp
 
 ## Assumptions I made
 
-I chose to read scans on the clerk’s device. The supported documents can be processed there, so there’s no reason to send supplier details to another AI service. The hosted demo saves fictional documents and their review history on the private site. For real invoices, I’d deploy the app and its storage inside the council’s environment.
+I chose to read scans on the clerk’s device. The supported documents can be processed there, so there’s no reason to send supplier details to another AI service. The hosted demo saves fictional documents in private Supabase Storage and their review history in PostgreSQL. For real invoices, I’d deploy the app and its storage inside the council’s environment.
 
 I assumed one English-language invoice and one currency per file. The prototype handles PDFs, PNGs and JPEGs up to 10 MB, with a limit of eight PDF pages. It expects a subtotal plus tax. Discounts, credit notes and unfamiliar layouts can need manual review.
 
@@ -35,7 +35,7 @@ python scripts/build.py
 npx wrangler dev dist/server/index.js --r2 BUCKET --compatibility-date 2026-01-01
 ```
 
-On Windows, use `py scripts/build.py` if your Python launcher is `py`. Open the local URL printed by Wrangler, go to **Upload invoice**, and select **Clean invoice**. Wrangler supplies local storage for the original file and review history. The deployed Worker needs a private R2 bucket bound as `BUCKET`.
+On Windows, use `py scripts/build.py` if your Python launcher is `py`. Open the local URL printed by Wrangler, go to **Upload invoice**, and select **Clean invoice**. Wrangler supplies local storage for the original file and review history. This command uses Wrangler’s local R2 emulator. The live app uses Supabase. The private clerk backend retains its `BUCKET` binding for the migration from the earlier store.
 
 ## How I checked it works
 
@@ -65,10 +65,12 @@ I’d start with a small set of authorised council invoices and measure which fi
 
 ## Demo: <link to a 3–5 minute video>
 
-The video link is pending. The private hosted prototype is available here: [Open Invoice Desk](https://civic-invoice-desk-vb26.hummingcypress4.chatgpt.site).
+The video link is pending. [Open Invoice Desk on Vercel](https://invoice-desk-khaki.vercel.app/#upload).
 
 ### Live deployment and storage
 
 Visitors at https://invoice-desk-khaki.vercel.app can upload without an account or a permission popup. The browser keeps a random submission-session key and shows only submissions from that browser. Clearing site data removes visitor access to past receipts. Staff use the Clerk workspace link to access shared history, duplicate comparisons, and approvals.
 
 Supabase Storage holds the originals in the private invoice-originals bucket. Postgres holds one row per invoice, the audit events, and a hashed ownership key. Only the Edge Function can access these tables and files. Staff access comes from the existing authenticated clerk backend using a server-only credential. Original files are checked against their fingerprints during the initial copy from the prior R2 store.
+
+The Vercel frontend uses the [Supabase endpoint configuration](web/supabase-config.mjs). The [Edge Function](supabase/edge.mjs) handles upload requests, and the [database schema](supabase/schema.sql) defines the invoice tables and private bucket.
